@@ -392,6 +392,17 @@ if (S.search === "숏츠") S.search = DEFAULT.search;
 if (!S.shorts[2].comments.some(c => c.pinned)) S.shorts[2].comments.unshift(structuredClone(PINNED_C));
 if (!S.shorts[2].comments.some(c => c.name === SECOND_C.name)) S.shorts[2].comments.splice(1, 0, structuredClone(SECOND_C));
 EXTRA.forEach(([v, c]) => { if (!S.shorts[v].comments.some(x => x.id === c.id)) S.shorts[v].comments.push(structuredClone(c)); });
+/* 최근 추가 댓글(EXTRA)을 고정 댓글 바로 아래, 맨 위로 */
+function extraToTop(data) {
+  data.shorts.forEach((sh, v) => {
+    const ids = EXTRA.filter(([n]) => n === v).map(([, c]) => c.id);
+    const top = ids.map(id => sh.comments.find(c => c.id === id)).filter(Boolean);
+    const rest = sh.comments.filter(c => !ids.includes(c.id));
+    const pinned = rest.filter(c => c.pinned), others = rest.filter(c => !c.pinned);
+    sh.comments = [...pinned, ...top, ...others];
+  });
+}
+extraToTop(DEFAULT); extraToTop(S);
 /* 예전 기본 문구로 저장돼 있으면 새 문구로 교체 */
 const TEXT_FIX = [[" 자세한 출처는 설명란에 적어 뒀습니다", ""], ["불교학자 박규리는", "불교학자 박규리 교수님은"], ["박규리의 해석을", "박규리 교수님의 해석을"]];
 S.shorts.forEach(sh => sh.comments.forEach(c => (c.replyList || []).forEach(r => TEXT_FIX.forEach(([a, b]) => { if (r.text.includes(a)) r.text = r.text.replace(a, b); }))));
