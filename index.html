@@ -112,7 +112,13 @@
   .cm .reply{margin-left:14px;font-weight:500;color:var(--text);padding:6px 10px;border-radius:16px}
   .cm .reply:hover,.replies:hover{background:var(--hover)}
   .replies{display:inline-flex;align-items:center;gap:6px;font-weight:600;padding:8px 12px;border-radius:18px;margin-top:4px}
-  .replies svg{width:20px;height:20px}
+  .replies svg{width:20px;height:20px;transition:transform .15s}
+  .replies.open svg{transform:rotate(180deg)}
+  .thread{margin-top:8px}
+  .cm.sub{margin-bottom:12px}
+  .cm.sub .av{width:24px;height:24px;font-size:11px}
+  .cm .nick.creator{background:#3f3f3f;padding:1px 8px;border-radius:12px}
+  .cm .badge{color:var(--sub);font-size:11px;border:1px solid #555;border-radius:4px;padding:0 4px;align-self:center}
   .cm .more{position:absolute;right:-6px;top:-8px;width:36px;height:36px}
   .c-add{display:flex;gap:12px;align-items:center;padding:14px 20px;border-top:1px solid var(--line)}
   .c-add .av{width:32px;height:32px;background:linear-gradient(135deg,#777,#444)}
@@ -355,6 +361,20 @@ DEFAULT.shorts[2].comments.unshift(structuredClone(PINNED_C));
 const SECOND_C = { name: "@user-jm4r8kc2wn", time: "1일 전", likes: "86", replies: "", img: "",
   text: "3편 연달아 보니까 구성이 보이네요. 부처를 떠났는데 길은 불교적이고, 깨달음을 준 건 노자의 강물이고. 『싯다르타』는 한 사상의 교과서라기보다 여러 동양사상이 한 사람의 삶 안에서 만나는 소설인 듯. 불교냐 도교냐 고르는 것보다 둘이 어디서 만나는지가 더 흥미로운 지점이에요." };
 DEFAULT.shorts[2].comments.splice(1, 0, structuredClone(SECOND_C));
+/* 추가 댓글 (영상 번호 0=A, 1=B, 2=C) — 맨 아래에 붙음. replyList = 대댓글, creator:true = 채널 주인 */
+const EXTRA = [
+  [2, { id: "c-jm-2", name: "@user-jm4r8kc2wn", time: "1일 전", likes: "41", replies: "", img: "",
+    text: `3편 다 보고 나니까 결국 같은 소설을 각각 다른 관점에서 비춘 거네요.` }],
+  [2, { id: "c-qd7f", name: "@user-qd7f2xn9ka", time: "1일 전", likes: "57", replies: "1", img: "",
+    text: `헤세가 진짜 "노자에 가깝다"고 말한 거 맞아요? 출처 있나요?`,
+    replyList: [{ creator: true, name: "@한입인문학", time: "1일 전", likes: "32", img: "",
+      text: `네, 맞아요! 헤세가 1922년 츠바이크에게 보낸 편지에 나오는 말이에요. 헤세의 편지와 일기를 모은 Michels 편 자료집(1975)에 실려 있고, 저희는 최윤영 교수님 논문(『헤세연구』 27집, 2012)에서 재인용했어요. 자세한 출처는 설명란에 적어 뒀습니다` }] }],
+  [1, { id: "b-hb3l", name: "@user-hb3l8wc0te", time: "1일 전", likes: "63", replies: "1", img: "",
+    text: `"부처와 같은 깨달음에 닿았다"는 거 확실한 해석인가요? 좀 과감한 결론 같아서요.`,
+    replyList: [{ creator: true, name: "@한입인문학", time: "1일 전", likes: "45", img: "",
+      text: `좋은 질문이에요! 사실 학계에서도 해석이 갈려요. 불교학자 박규리는 마지막에 싯다르타의 미소가 고타마의 미소와 같아진다는 점을 근거로 같은 깨달음으로 봐요. 반면 독문학자 최윤영은 부처의 열반은 윤회를 끊는 것이고 싯다르타의 깨달음은 삶을 있는 그대로 긍정하는 것이라 다르다고 보고요. B편은 불교적으로 읽는 관점이라 박규리의 해석을 따랐습니다.` }] }]
+];
+EXTRA.forEach(([v, c]) => DEFAULT.shorts[v].comments.push(structuredClone(c)));
 /* ===================================================================================== */
 
 const KEY = "shorts-stage-v2";
@@ -363,6 +383,7 @@ try { S = JSON.parse(localStorage.getItem(KEY)) || structuredClone(DEFAULT); } c
 if (S.search === "숏츠") S.search = DEFAULT.search;
 if (!S.shorts[2].comments.some(c => c.pinned)) S.shorts[2].comments.unshift(structuredClone(PINNED_C));
 if (!S.shorts[2].comments.some(c => c.name === SECOND_C.name)) S.shorts[2].comments.splice(1, 0, structuredClone(SECOND_C));
+EXTRA.forEach(([v, c]) => { if (!S.shorts[v].comments.some(x => x.id === c.id)) S.shorts[v].comments.push(structuredClone(c)); });
 if (!S.shorts[0].comments.some(c => c.name === "@김삐삐")) S.shorts[0].comments.push(structuredClone(DEFAULT.shorts[0].comments.find(c => c.name === "@김삐삐")));
 S.shorts.forEach((sh, i) => { if (/^videos\/(short\d|초안\d?|영상[abc] 저화질)\.mp4$/.test(sh.src)) sh.src = DEFAULT.shorts[i].src; if (/^@채널이름\d$/.test(sh.channel)) sh.channel = DEFAULT.shorts[i].channel; if (/^숏폼 영상 \d 설명/.test(sh.desc)) sh.desc = DEFAULT.shorts[i].desc; if (/^관련 영상 제목 \d$/.test(sh.link)) sh.link = DEFAULT.shorts[i].link; });
 let cur = 0, editing = false, saveT, tempSrc = {}, liked = {}, joined = {};
@@ -450,6 +471,7 @@ function renderComments() {
           <button class="ed-only x" title="댓글 삭제" style="margin-left:auto">×</button>
         </div>
         <button class="replies"><span>답글 <span class="rc" data-e></span>개</span>${svg("chev")}</button>
+        <div class="thread"></div>
       </div>
       <button class="cb more">${svg("dots")}</button>`;
     const av = el.querySelector(".av"), nick = el.querySelector(".nick");
@@ -461,6 +483,37 @@ function renderComments() {
     const rep = el.querySelector(".replies");
     const showRep = () => rep.style.display = (editing || (c.replies && c.replies !== "0")) ? "" : "none";
     bind(el.querySelector(".rc"), c, "replies", showRep); showRep();
+    /* 대댓글 */
+    const thread = el.querySelector(".thread");
+    if (c.replyList && c.replyList.length) {
+      c.replyList.forEach(r => {
+        const re = document.createElement("div"); re.className = "cm sub";
+        re.innerHTML = `
+          <div class="av"></div>
+          <div class="body">
+            <div class="top"><span class="nick${r.creator ? " creator" : ""}" data-e></span>${r.creator ? '<span class="badge">크리에이터</span>' : ""}<span class="time" data-e></span></div>
+            <div class="text" data-e></div>
+            <div class="tools">
+              <button class="cb lk">${svg("up")}</button><span class="lc" data-e></span>
+              <button class="cb" style="margin-left:6px">${svg("down")}</button>
+              <button class="reply">답글</button>
+            </div>
+          </div>`;
+        const rav = re.querySelector(".av");
+        const paintR = () => r.creator ? paintAv(rav, sh.channel, sh.chImg) : paintAv(rav, r.name, r.img);
+        paintR();
+        bind(re.querySelector(".nick"), r, "name", paintR);
+        bind(re.querySelector(".time"), r, "time");
+        bind(re.querySelector(".text"), r, "text");
+        bind(re.querySelector(".lc"), r, "likes");
+        const rlk = re.querySelector(".lk"), rlc = re.querySelector(".lc");
+        rlk.onclick = () => { if (editing) return; const on = !rlk.classList.contains("liked"); rlk.classList.toggle("liked", on); rlk.innerHTML = svg(on ? "upF" : "up"); rlc.textContent = bump(r.likes, on ? 1 : 0); };
+        thread.appendChild(re);
+      });
+      const setOpen = open => { c.closed = !open; thread.style.display = open ? "" : "none"; rep.classList.toggle("open", open); };
+      setOpen(!c.closed);
+      rep.onclick = () => { setOpen(!!c.closed); save(); };
+    }
     av.onclick = () => editing && pickImg(d => { c.img = d; save(); paintAv(av, c.name, d); });
     const lk = el.querySelector(".lk"), lc = el.querySelector(".lc");
     lk.onclick = () => { if (editing) return; const on = !lk.classList.contains("liked"); lk.classList.toggle("liked", on); lk.innerHTML = svg(on ? "upF" : "up"); lc.textContent = bump(c.likes, on ? 1 : 0); };
