@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shorts 상영 화면</title>
+<style>
+  :root{
+    --bg:#0f0f0f; --panel:#0f0f0f; --line:#3f3f3f; --hover:#272727; --chip:#272727;
+    --text:#f1f1f1; --sub:#aaaaaa; --red:#ff0033; --blue:#3ea6ff;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;background:var(--bg);color:var(--text);overflow:hidden;
+    font-family:"Roboto","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;font-size:14px}
+  button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+  svg{display:block}
+  .ico{width:24px;height:24px;fill:currentColor}
+
+  /* ---------- header ---------- */
+  header{position:fixed;inset:0 0 auto 0;height:56px;display:flex;align-items:center;padding:0 16px;z-index:20;background:var(--bg)}
+  .h-left{display:flex;align-items:center;gap:16px;width:240px}
+  .round{width:40px;height:40px;border-radius:50%;display:grid;place-items:center}
+  .round:hover{background:var(--hover)}
+  .logo{display:flex;align-items:center;gap:2px;position:relative;padding-left:2px}
+  .logo .mark{width:28px;height:28px;background:var(--red);border-radius:50%;display:grid;place-items:center;color:#fff;font-size:15px;font-weight:800;line-height:1}
+  .logo b{font-size:19px;letter-spacing:-.5px;font-weight:800;margin-left:6px;white-space:nowrap}
+  .logo sup{font-size:10px;color:var(--sub);position:absolute;right:-16px;top:-6px}
+  .h-mid{flex:1;display:flex;justify-content:center;align-items:center;gap:16px}
+  .search{display:flex;height:40px;width:min(640px,100%)}
+  .search .box{flex:1;display:flex;align-items:center;border:1px solid #303030;border-right:0;border-radius:40px 0 0 40px;padding:0 4px 0 16px;background:#121212}
+  .search .q{flex:1;font-size:16px;outline:none;white-space:nowrap;overflow:hidden}
+  .search .kb{width:20px;height:12px;background:#777;border-radius:2px;margin:0 10px;opacity:.8}
+  .search .btn{width:64px;border:1px solid #303030;border-radius:0 40px 40px 0;background:#222;display:grid;place-items:center}
+  .mic{background:#181818}
+  .h-right{display:flex;align-items:center;gap:8px;width:240px;justify-content:flex-end}
+  .create{display:flex;align-items:center;gap:6px;height:36px;padding:0 16px 0 10px;border-radius:18px;background:var(--chip);font-weight:500}
+  .me{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#777,#444);margin:0 8px}
+
+  /* ---------- sidebar ---------- */
+  nav{position:fixed;top:56px;left:0;bottom:0;width:240px;overflow-y:auto;padding:12px;z-index:10;scrollbar-width:none}
+  nav::-webkit-scrollbar{display:none}
+  .ni{display:flex;align-items:center;gap:24px;height:40px;padding:0 12px;border-radius:10px;white-space:nowrap}
+  .ni:hover{background:var(--hover)}
+  .ni.on{background:var(--chip);font-weight:500}
+  .ni .txt{overflow:hidden;text-overflow:ellipsis;flex:1}
+  .sec{font-size:16px;font-weight:600;display:flex;align-items:center;gap:8px;height:40px;padding:0 12px}
+  .sec svg{width:18px;height:18px}
+  hr{border:0;border-top:1px solid var(--line);margin:12px 0}
+  .av{width:24px;height:24px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:11px;font-weight:600;color:#fff;background-size:cover;background-position:center;overflow:hidden}
+  .dot{width:4px;height:4px;border-radius:50%;background:var(--blue);flex:none}
+
+  /* ---------- main stage ---------- */
+  main{position:fixed;top:56px;left:240px;right:0;bottom:0;display:flex;justify-content:center;align-items:flex-start;padding-top:16px;gap:0}
+  .stage{display:flex;align-items:flex-end;gap:16px;height:calc(100vh - 56px - 32px)}
+  .player{position:relative;height:100%;aspect-ratio:9/16;border-radius:12px;overflow:hidden;background:#000}
+  .player video{width:100%;height:100%;object-fit:cover;display:block;background:#000}
+  .player .empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:24px;color:var(--sub);background:#1a1a1a}
+  .player .empty b{color:var(--text);font-size:16px}
+  .pill{background:#ffffff1a;padding:8px 14px;border-radius:18px;color:var(--text)}
+  .pill:hover{background:#ffffff33}
+  .ctrl{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;z-index:3;transition:opacity .2s}
+  .grp{display:flex;align-items:center;gap:4px;background:#00000073;border-radius:28px;padding:4px}
+  .cb{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:#fff}
+  .cb:hover{background:#ffffff1f}
+  .solo{width:52px;height:52px;background:#00000073}
+  .left2{display:flex;gap:8px}
+  .shade{position:absolute;left:0;right:0;bottom:0;height:40%;background:linear-gradient(transparent,#000000b3);pointer-events:none;z-index:1}
+  .meta{position:absolute;left:16px;right:16px;bottom:22px;z-index:3}
+  .ch{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+  .ch .av{width:36px;height:36px;font-size:14px}
+  .ch .name{font-size:15px;font-weight:500}
+  .join{background:var(--blue);color:#0f0f0f;font-weight:600;height:36px;padding:0 16px;border-radius:18px;margin-left:4px}
+  .join.on{background:#ffffff33;color:#fff}
+  .desc{font-size:14px;line-height:1.4;margin-bottom:8px;text-shadow:0 0 4px #0008}
+  .link{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:500;padding:4px 10px 4px 6px;border-radius:6px}
+  .link::before{content:"";border-left:7px solid #fff;border-top:5px solid transparent;border-bottom:5px solid transparent}
+  .prog{position:absolute;left:0;right:0;bottom:0;height:4px;background:#ffffff4d;z-index:4;cursor:pointer}
+  .prog:hover{height:6px}
+  .prog i{display:block;height:100%;width:0;background:var(--red)}
+  .bigplay{position:absolute;inset:0;display:grid;place-items:center;z-index:2;pointer-events:none;opacity:0;transition:opacity .3s}
+  .bigplay span{width:72px;height:72px;border-radius:50%;background:#0008;display:grid;place-items:center}
+  .bigplay.show{opacity:1}
+
+  .actions{display:flex;flex-direction:column;align-items:center;gap:14px;padding-bottom:4px}
+  .act{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:14px}
+  .act .cb{width:48px;height:48px;background:var(--chip)}
+  .act .cb:hover{background:#3f3f3f}
+  .act .cb.liked{background:#fff;color:#0f0f0f}
+  .thumb{width:40px;height:40px;border-radius:8px;border:2px solid #fff;margin-top:4px;font-size:14px}
+
+  /* ---------- comments ---------- */
+  .comments{width:440px;height:100%;margin-left:48px;border:1px solid var(--line);border-radius:12px;display:flex;flex-direction:column;background:var(--panel);overflow:hidden}
+  .comments.hidden{display:none}
+  .c-head{display:flex;align-items:center;padding:14px 12px 14px 20px;border-bottom:1px solid var(--line)}
+  .c-head h2{font-size:20px;font-weight:700;display:flex;align-items:baseline;gap:8px}
+  .c-head h2 span{font-size:16px;font-weight:400;color:var(--sub)}
+  .c-head .sp{flex:1}
+  .c-list{flex:1;overflow-y:auto;padding:16px 16px 0 20px;scrollbar-width:thin;scrollbar-color:#555 transparent}
+  .cm{display:flex;gap:12px;margin-bottom:22px;position:relative}
+  .cm .av{width:32px;height:32px;font-size:13px}
+  .cm .body{flex:1;min-width:0}
+  .cm .top{display:flex;gap:6px;align-items:baseline;font-size:13px;margin-bottom:3px}
+  .cm .nick{font-weight:600}
+  .cm .time{color:var(--sub);font-size:12px}
+  .cm .pin{display:flex;align-items:center;gap:4px;color:var(--sub);font-size:12px;margin-bottom:4px}
+  .cm .pin svg{width:14px;height:14px;fill:currentColor}
+  .cm .text{line-height:1.45;white-space:pre-wrap;word-break:break-word}
+  .cm .tools{display:flex;align-items:center;gap:6px;margin-top:6px;color:var(--sub);font-size:12px}
+  .cm .tools .cb{width:32px;height:32px;color:var(--text)}
+  .cm .tools .cb svg{width:20px;height:20px}
+  .cm .tools .cb.liked{color:var(--blue)}
+  .cm .reply{margin-left:14px;font-weight:500;color:var(--text);padding:6px 10px;border-radius:16px}
+  .cm .reply:hover,.replies:hover{background:var(--hover)}
+  .replies{display:inline-flex;align-items:center;gap:6px;font-weight:600;padding:8px 12px;border-radius:18px;margin-top:4px}
+  .replies svg{width:20px;height:20px}
+  .cm .more{position:absolute;right:-6px;top:-8px;width:36px;height:36px}
+  .c-add{display:flex;gap:12px;align-items:center;padding:14px 20px;border-top:1px solid var(--line)}
+  .c-add .av{width:32px;height:32px;background:linear-gradient(135deg,#777,#444)}
+  .c-add input{flex:1;background:none;border:0;border-bottom:1px solid #717171;color:var(--text);font:inherit;padding:6px 0;outline:none}
+  .c-add input::placeholder{color:var(--sub)}
+
+  .navbtns{position:fixed;right:24px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:16px;z-index:5}
+  .navbtns .cb{width:56px;height:56px;background:var(--chip)}
+  .navbtns .cb:hover{background:#3f3f3f}
+  .navbtns .cb:disabled{opacity:.35;cursor:default}
+
+  /* ---------- edit mode ---------- */
+  .editbar{position:fixed;left:12px;bottom:12px;z-index:50;display:flex;gap:8px;align-items:center;opacity:.12;transition:opacity .2s}
+  .editbar:hover,body.edit .editbar{opacity:1}
+  .editbar button{background:#272727;border:1px solid #444;padding:6px 12px;border-radius:16px;font-size:12px}
+  body.edit .editbar .tog{background:var(--blue);color:#000;border-color:var(--blue)}
+  .editbar .hint{font-size:11px;color:var(--sub);display:none}
+  body.edit .editbar .hint{display:inline}
+  .ed-only{display:none!important}
+  body.edit .ed-only{display:inline-flex!important}
+  body.edit [data-e]{outline:1px dashed #3ea6ff99;outline-offset:2px;border-radius:3px;cursor:text;min-width:12px}
+  body.edit [data-e]:focus{outline:2px solid var(--blue);background:#3ea6ff14}
+  body.edit .av.pick{cursor:pointer;outline:2px dashed #3ea6ffaa}
+  .x{width:22px;height:22px;border-radius:50%;background:#c00;color:#fff;font-size:13px;line-height:22px;justify-content:center;flex:none}
+  .addbtn{align-items:center;gap:6px;color:var(--blue);padding:6px 12px;border:1px dashed #3ea6ff88;border-radius:10px;font-size:13px;margin:4px 0 16px}
+  .srcrow{position:absolute;left:12px;right:12px;top:76px;z-index:6;gap:6px;align-items:center;background:#000c;padding:8px;border-radius:10px;font-size:12px;flex-wrap:wrap}
+  .srcrow input{flex:1;min-width:120px;background:#222;border:1px solid #444;color:#fff;border-radius:6px;padding:5px 8px;font:inherit}
+  .srcrow button{background:#333;padding:5px 10px;border-radius:6px}
+  .fade{animation:fade .35s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+
+  /* ---------- 좁은 화면 (1024 등): 왼쪽 메뉴 숨김, ≡ 버튼으로 열기 ---------- */
+  .scrim{display:none}
+  @media (max-width:1240px){
+    nav{transform:translateX(-100%);transition:transform .2s;background:var(--bg);box-shadow:4px 0 16px #0008;z-index:30}
+    body.nav-open nav{transform:none}
+    body.nav-open .scrim{display:block;position:fixed;inset:56px 0 0 0;background:#0007;z-index:25}
+    main{left:0;padding-right:72px}
+    .comments{width:380px;margin-left:24px}
+    .h-left,.h-right{width:auto}
+  }
+  @media (max-width:980px){
+    .comments{width:320px;margin-left:12px}
+    .stage{gap:10px}
+  }
+  /* ---------- 휴대폰: 영상 꽉 차게, 댓글은 아래에서 올라오는 창 ---------- */
+  @media (max-width:760px){
+    header{padding:0 8px}
+    .h-mid{gap:6px;justify-content:flex-start}
+    .search .kb,.search .box .round,.mic,.create,.h-right .round{display:none}
+    .search .btn{width:48px}
+    .me{margin:0 4px}
+    main{padding:8px 0 0 0}
+    .stage{position:relative;height:calc(100dvh - 56px - 8px);gap:0}
+    .player{height:100%;width:auto;max-width:100vw;border-radius:0}
+    .actions{position:absolute;right:8px;bottom:84px;z-index:5;gap:10px}
+    .act{text-shadow:0 0 4px #000}
+    .act .cb{width:44px;height:44px;background:#0006}
+    .thumb{display:none}
+    .meta{right:72px}
+    .comments{position:fixed;left:0;right:0;bottom:0;width:auto;height:65dvh;margin:0;border-radius:16px 16px 0 0;z-index:40;box-shadow:0 -8px 24px #000a}
+    .navbtns{display:none}
+    .editbar{display:none}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="h-left">
+    <button class="round" id="menuBtn"><svg class="ico" viewBox="0 0 24 24"><path d="M3 6h18v1.5H3zm0 5.25h18v1.5H3zm0 5.25h18V18H3z"/></svg></button>  </div>
+  <div class="h-mid">
+    <div class="search">
+      <div class="box">
+        <div class="q" id="searchQ" data-e></div>
+        <span class="kb"></span>
+        <button class="round" style="width:36px;height:36px"><svg class="ico" viewBox="0 0 24 24"><path d="M18.3 5.7 17 4.3l-5 5-5-5-1.4 1.4 5 5-5 5L7 17l5-5 5 5 1.4-1.4-5-5z"/></svg></button>
+      </div>
+      <button class="btn"><svg class="ico" viewBox="0 0 24 24"><path d="M10 3a7 7 0 0 1 5.6 11.2l5.6 5.6-1.4 1.4-5.6-5.6A7 7 0 1 1 10 3zm0 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"/></svg></button>
+    </div>
+    <button class="round mic"><svg class="ico" viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5.5a6.5 6.5 0 0 0 5.75 6.45V21h1.5v-3.55A6.5 6.5 0 0 0 18.5 11z"/></svg></button>
+  </div>
+  <div class="h-right">
+    <button class="create"><svg class="ico" viewBox="0 0 24 24"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg>만들기</button>
+    <button class="round"><svg class="ico" viewBox="0 0 24 24"><path d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22zm7-6V11a7 7 0 0 0-5.5-6.84V3.5a1.5 1.5 0 0 0-3 0v.66A7 7 0 0 0 5 11v5l-2 2v1h18v-1zm-2 .83H7V11a5 5 0 0 1 10 0z"/></svg></button>
+    <div class="me"></div>
+  </div>
+</header>
+
+<nav>
+  <div class="ni"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3 3 10v11h7v-6h4v6h7V10zm7 16h-3v-6H8v6H5v-8l7-5.4 7 5.4z"/></svg><span class="txt">홈</span></div>
+  <div class="ni on"><svg class="ico" viewBox="0 0 24 24"><path d="M17.8 9.6 15 8.1l2.4-1.4a4 4 0 0 0-3.8-7L5.9 4a4 4 0 0 0 .3 7.1L9 12.6 6.6 14a4 4 0 0 0 3.8 7l7.7-4.4a4 4 0 0 0-.3-7zM10 15V9l5 3z" transform="translate(0 1.2) scale(.92)"/></svg><span class="txt">Shorts</span></div>
+  <hr>
+  <div class="sec">구독 <svg class="ico" viewBox="0 0 24 24"><path d="m9.4 18.4-1.4-1.4 5-5-5-5 1.4-1.4 6.4 6.4z"/></svg></div>
+  <div id="subs"></div>
+  <button class="ed-only addbtn" id="addSub">+ 채널 추가</button>
+  <div class="ni"><svg class="ico" viewBox="0 0 24 24"><path d="m12 15.4-6-6L7.4 8l4.6 4.6L16.6 8 18 9.4z"/></svg><span class="txt">더보기</span></div>
+  <hr>
+  <div class="sec">내 페이지 <svg class="ico" viewBox="0 0 24 24"><path d="m9.4 18.4-1.4-1.4 5-5-5-5 1.4-1.4 6.4 6.4z"/></svg></div>
+  <div class="ni"><svg class="ico" viewBox="0 0 24 24"><path d="M4 3h16a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zm1 2v14h1.3a6 6 0 0 1 11.4 0H19V5zm7 1.5a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7zm0 2a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zM12 15a4 4 0 0 0-3.4 4h6.8A4 4 0 0 0 12 15z"/></svg><span class="txt">내 채널</span></div>
+  <div class="ni"><svg class="ico" viewBox="0 0 24 24"><path d="M13 3a9 9 0 0 0-9 9H1l3.9 3.9L9 12H6a7 7 0 1 1 2.05 4.95l-1.42 1.42A9 9 0 1 0 13 3zm-1 5v5l4.3 2.5.7-1.2-3.5-2.1V8z"/></svg><span class="txt">기록</span></div>
+  <div class="ni"><svg class="ico" viewBox="0 0 24 24"><path d="M3 6h14v1.5H3zm0 4h14v1.5H3zm0 4h9v1.5H3zm12 0 6 3.5-6 3.5z"/></svg><span class="txt">재생목록</span></div>
+  <div class="ni"><svg class="ico" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16zm.75-13h-1.5v5.6l4.6 2.8.75-1.25-3.85-2.3z"/></svg><span class="txt">나중에 볼 동영상</span></div>
+  <div class="ni"><svg class="ico" viewBox="0 0 24 24"><path d="M18.8 9H14l.8-3.9c.2-.9-.2-1.8-.9-2.3l-.9-.6L7 8.3V21h10.3a2 2 0 0 0 2-1.6l1.3-8a2 2 0 0 0-1.8-2.4zM17.3 19H9V9.1l3.9-4.2-.9 4.1h6.8zM3 9h2v12H3z"/></svg><span class="txt">좋아요 표시한 동영상</span></div>
+  <div class="ni"><svg class="ico" viewBox="0 0 24 24"><path d="M3 4h18v16H3zm2 2v12h14V6zm4 2.5 6 3.5-6 3.5z"/></svg><span class="txt">내 동영상</span></div>
+  <div class="ni"><svg class="ico" viewBox="0 0 24 24"><path d="M11 3h2v10.2l3.6-3.6L18 11l-6 6-6-6 1.4-1.4 3.6 3.6zM4 19h16v2H4z"/></svg><span class="txt">오프라인 저장 동영상</span></div>
+  <div class="ni"><svg class="ico" viewBox="0 0 24 24"><path d="m12 15.4-6-6L7.4 8l4.6 4.6L16.6 8 18 9.4z"/></svg><span class="txt">더보기</span></div>
+</nav>
+
+<div class="scrim" id="scrim"></div>
+<main>
+  <div class="stage" id="stage">
+    <div class="player" id="player">
+      <video id="vid" playsinline preload="auto"></video>
+      <div class="empty" id="empty">
+        <b>영상 파일이 없습니다</b>
+        <span id="emptyPath"></span>
+        <span style="font-size:12px">videos 폴더에 넣거나, 편집 모드(E)에서 파일명을 바꾸세요</span>
+      </div>
+      <div class="bigplay" id="bigplay"><span><svg class="ico" style="width:36px;height:36px" viewBox="0 0 24 24" id="bigIco"></svg></span></div>
+      <div class="shade"></div>
+      <div class="ctrl" id="ctrl">
+        <div class="left2">
+          <button class="cb solo" id="playBtn"></button>
+          <button class="cb solo" id="muteBtn"></button>
+        </div>
+        <div class="grp">
+          <button class="cb"><svg class="ico" viewBox="0 0 24 24"><path d="M19 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 14H5V6h14zM7 15h3a1 1 0 0 0 1-1v-1H9.5v.5h-2v-3h2v.5H11v-1a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1v4a1 1 0 0 0 1 1zm7 0h3a1 1 0 0 0 1-1v-1h-1.5v.5h-2v-3h2v.5H18v-1a1 1 0 0 0-1-1h-3a1 1 0 0 0-1 1v4a1 1 0 0 0 1 1z"/></svg></button>
+          <button class="cb"><svg class="ico" viewBox="0 0 24 24"><path d="M12 16.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm0-6a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm0-6a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z"/></svg></button>
+          <button class="cb" id="fsBtn"><svg class="ico" viewBox="0 0 24 24"><path d="M14 3h7v7h-2V6.4l-4.3 4.3-1.4-1.4L17.6 5H14zM3 14h2v3.6l4.3-4.3 1.4 1.4L6.4 19H10v2H3z"/></svg></button>
+        </div>
+      </div>
+      <div class="ed-only srcrow">
+        영상 파일 <input id="srcInput" spellcheck="false">
+        <button id="srcPick">임시 선택…</button>
+        <input type="file" id="srcFile" accept="video/*" hidden>
+      </div>
+      <div class="meta">
+        <div class="ch">
+          <div class="av pick" id="chAv"></div>
+          <span class="name" id="chName" data-e></span>
+          <button class="join" id="joinBtn">가입</button>
+        </div>
+        <div class="desc" id="desc" data-e></div>
+        <div class="link" id="link" data-e></div>
+      </div>
+      <div class="prog" id="prog"><i id="progBar"></i></div>
+    </div>
+
+    <div class="actions">
+      <div class="act"><button class="cb" id="likeBtn"></button><span id="likes" data-e></span></div>
+      <div class="act"><button class="cb" id="cmtBtn"><svg class="ico" viewBox="0 0 24 24"><path d="M20 3H4a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h4v3.5L12.7 18H20a1 1 0 0 0 1-1V4a1 1 0 0 0-1-1zm-1 13h-6.9L10 17.5V16H5V5h14zM7 8h10v1.5H7zm0 3h7v1.5H7z"/></svg></button><span id="cmtCount2"></span></div>
+      <div class="act"><button class="cb"><svg class="ico" viewBox="0 0 24 24"><path d="M15 5.6V9c-6 .4-9.6 3.8-11 10 2.1-3 5.1-4.6 11-4.6v3.6l6-6zm2 4.8 1.2 1.2-1.2 1.2v-.4h-2c-3.5 0-6 .6-8 1.7 1.6-2.4 4.2-3.6 8.1-3.9l1.9-.1z"/></svg></button><span>공유</span></div>
+      <div class="act"><button class="cb"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3a9 9 0 0 1 8.5 6h-2.2A7 7 0 0 0 5.2 10H8l-3.5 4L1 10h2.1A9 9 0 0 1 12 3zm0 18a9 9 0 0 1-8.5-6h2.2a7 7 0 0 0 13.1-1H16l3.5-4 3.5 4h-2.1A9 9 0 0 1 12 21zm-1-12h2v2h2v2h-2v2h-2v-2H9v-2h2z"/></svg></button><span>리믹스</span></div>
+      <div class="av thumb" id="thumb"></div>
+    </div>
+
+    <aside class="comments" id="comments">
+      <div class="c-head">
+        <h2>댓글 <span id="cmtCount" data-e></span></h2>
+        <div class="sp"></div>
+        <button class="round"><svg class="ico" viewBox="0 0 24 24"><path d="M3 6h18v1.5H3zm3 5.25h12v1.5H6zM9 16.5h6V18H9z"/></svg></button>
+        <button class="round" id="closeCmt"><svg class="ico" viewBox="0 0 24 24"><path d="M18.3 5.7 17 4.3l-5 5-5-5-1.4 1.4 5 5-5 5L7 17l5-5 5 5 1.4-1.4-5-5z"/></svg></button>
+      </div>
+      <div class="c-list" id="clist"></div>
+      <div class="c-add"><div class="av"></div><input placeholder="댓글 추가..."></div>
+    </aside>
+  </div>
+</main>
+
+<div class="navbtns">
+  <button class="cb" id="upBtn"><svg class="ico" viewBox="0 0 24 24"><path d="M11 20V7.8l-5.6 5.6L4 12l8-8 8 8-1.4 1.4L13 7.8V20z"/></svg></button>
+  <button class="cb" id="downBtn"><svg class="ico" viewBox="0 0 24 24"><path d="M13 4v12.2l5.6-5.6L20 12l-8 8-8-8 1.4-1.4 5.6 5.6V4z"/></svg></button>
+</div>
+
+<div class="editbar">
+  <button class="tog" id="editTog">✎ 편집 모드 (E)</button>
+  <button class="ed-only" id="resetBtn">초기화</button>
+  <button class="ed-only" id="exportBtn">내보내기</button>
+  <button class="ed-only" id="importBtn">불러오기</button>
+  <input type="file" id="importFile" accept=".json" hidden>
+  <span class="hint">파란 점선 글자를 클릭해 수정 · 동그란 프로필 클릭 시 사진 변경 · 자동 저장됨</span>
+</div>
+
+<script>
+/* ======================= 기본 데이터 (여기를 직접 고쳐도 됩니다) ======================= */
+const COMMENTS = [
+  [ // 1번 영상
+    ["@감자도리", "헐.. 나 지금까지 싯다르타랑 부처랑 같은 줄..."],
+    ["@독서실유령", "그니까 이름만 같은 거임?"],
+    ["@user-p1lo0", "헤세의 부모가 인도에서 선교 활동을 했고 본인도 아시아 여행을 다녀왔다는 배경까지 알고 보면 더 재미있습니다. 기회 되시면 그 이야기도 다뤄 주세요."],
+    ["@정덕수", "20년간 쾌락에 빠졌다는 부분이 웃기면서도 씁쓸합니다. 우리 대부분이 그 20년을 살고 있는 건 아닐까 싶네요."],
+    ["@돈까스먹고싶다", "고등학교 때 읽다 포기했는데 다시 읽어봐야겠다."],
+    ["@김삐삐", "그럼 싯다르타는 불교 소설이 아닌건가?"]
+  ],
+  [ // 2번 영상
+    ["@Sangwoo Kim", "부처를 따르지 않았지만 부처와 같은 깨달음에 닿았다는 마지막 문장이 오래 남습니다. 결국 길은 달라도 도착하는 곳은 같다는 뜻이겠지요."],
+    ["@user-tc5vw2hj8n", "저는 제자 할래요 혼자 하면 100% 포기함"],
+    ["@마감인간", "중도, 자등명, 무상 이렇게 한자 카드로 딱딱 나오니까 머리에 쏙 들어옴"],
+    ["@연화", "근데 불교 소설이라면서 부처를 거부하는 주인공이라니, 그게 오히려 불교적이라는 게 아이러니하네요"],
+    ["@물처럼살자", "질문에 답하자면 저는 젊었을 땐 내 길을 가겠다고 했을 것 같고, 지금은 좋은 스승 밑에서 배우고 싶습니다. 나이가 들수록 혼자 가는 길이 얼마나 외로운지 알게 되더군요."]
+  ],
+  [ // 3번 영상
+    ["@Joonho Bae", "마지막 질문에 답하자면, 저는 불교와 도교가 만나는 지점에 있는 소설이라고 봅니다. 동양 사상을 서양인의 눈으로 녹여 낸 작품이라 어느 한쪽으로만 보기는 어렵지 않을까요."],
+    ["@남궁민", "도교 소설에 한 표. 결국 깨닫게 해준 건 강이었으니까"],
+    ["@조용한아침", "상선약수 중학교 도덕 시간에 배웠는데 여기서 다시 볼 줄이야"],
+    ["@수묵화그리는사람", "물이 낮은 데로 흐른다는 게 바수데바한테 딱 맞네요. 소설에서 제일 신분 낮은 뱃사공이 제일 높은 깨달음을 가진 사람이라"],
+    ["@user-nr2t6fc4xa", "헤세 외할아버지가 인도에서 활동한 언어학자였고, 헤세가 '도덕경'을 독일어 번역본으로 열심히 읽었다는 얘기도 있던데. 집안 환경이 이 소설을 만든 듯"]
+  ]
+];
+const DEFAULT = {
+  search: "싯다르타",
+  subs: [
+    { name: "동양철학 아카이브", img: "", dot: false },
+    { name: "고전 읽는 밤", img: "", dot: true },
+    { name: "논어 한 줄", img: "", dot: false },
+    { name: "Daily Zen", img: "", dot: false },
+    { name: "노자와 장자", img: "", dot: false },
+    { name: "철학하는 고양이", img: "", dot: false },
+    { name: "역사 스케치", img: "", dot: false }
+  ],
+  shorts: [1, 2, 3].map(n => ({
+    src: ["videos/영상a 저용량 버전.mp4", "videos/영상b 저용량 버전.mp4", "videos/영상c 저용량 버전.mp4"][n - 1],
+    channel: "@한입인문학", chImg: "",
+    desc: ["싯다르타는 부처가 아니다!?", "싯다르타는 불교 소설이 아니다!?", "싯다르타는 도교 소설이다!?"][n - 1],
+    link: "소설 '싯다르타'로 살펴보는 동양사상",
+    likes: ["596", "1.2만", "3,481"][n - 1],
+    commentCount: "57",
+    comments: COMMENTS[n - 1].map(([name, text], i) => ({
+      name, text, time: "1일 전",
+      likes: ["104", "47", "23", "17", "9", "5"][i] || "3", replies: ["4", "11", "", "1", "", ""][i] || "", img: ""
+    }))
+  }))
+};
+/* 고정 댓글 (C편 맨 위) */
+const PINNED_C = { name: "@동양학교수", time: "1일 전", likes: "128", replies: "", img: "", pinned: true,
+  text: "A편부터 C편까지 순서대로 다 봤는데, 세 편 결론이 서로 다른 게 오히려 이 소설을 제일 잘 설명하는 것 같네요. 부처 제자는 안 됐는데 가는 길은 불교적이고, 정작 마지막에 깨닫게 해 준 건 노자 같은 강물이고요. 결국 싯다르타는 어느 한 사상의 모범 답안이 아니라, 여러 사상이 한 사람 인생 안에서 섞이는 이야기인 것 같아요. 불교냐 도교냐 고르라는 질문에는 둘 다라고 답하고 갑니다." };
+DEFAULT.shorts[2].comments.unshift(structuredClone(PINNED_C));
+/* C편 2번째 댓글 */
+const SECOND_C = { name: "@user-jm4r8kc2wn", time: "1일 전", likes: "86", replies: "", img: "",
+  text: "3편 연달아 보니까 구성이 보이네요. 부처를 떠났는데 길은 불교적이고, 깨달음을 준 건 노자의 강물이고. 『싯다르타』는 한 사상의 교과서라기보다 여러 동양사상이 한 사람의 삶 안에서 만나는 소설인 듯. 불교냐 도교냐 고르는 것보다 둘이 어디서 만나는지가 더 흥미로운 지점이에요." };
+DEFAULT.shorts[2].comments.splice(1, 0, structuredClone(SECOND_C));
+/* ===================================================================================== */
+
+const KEY = "shorts-stage-v2";
+let S;
+try { S = JSON.parse(localStorage.getItem(KEY)) || structuredClone(DEFAULT); } catch { S = structuredClone(DEFAULT); }
+if (S.search === "숏츠") S.search = DEFAULT.search;
+if (!S.shorts[2].comments.some(c => c.pinned)) S.shorts[2].comments.unshift(structuredClone(PINNED_C));
+if (!S.shorts[2].comments.some(c => c.name === SECOND_C.name)) S.shorts[2].comments.splice(1, 0, structuredClone(SECOND_C));
+if (!S.shorts[0].comments.some(c => c.name === "@김삐삐")) S.shorts[0].comments.push(structuredClone(DEFAULT.shorts[0].comments.find(c => c.name === "@김삐삐")));
+S.shorts.forEach((sh, i) => { if (/^videos\/(short\d|초안\d?|영상[abc] 저화질)\.mp4$/.test(sh.src)) sh.src = DEFAULT.shorts[i].src; if (/^@채널이름\d$/.test(sh.channel)) sh.channel = DEFAULT.shorts[i].channel; if (/^숏폼 영상 \d 설명/.test(sh.desc)) sh.desc = DEFAULT.shorts[i].desc; if (/^관련 영상 제목 \d$/.test(sh.link)) sh.link = DEFAULT.shorts[i].link; });
+let cur = 0, editing = false, saveT, tempSrc = {}, liked = {}, joined = {};
+const $ = id => document.getElementById(id);
+const save = () => { clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { if (!save.warned) { save.warned = 1; alert("브라우저에 저장하지 못했습니다. (저장 공간 부족 또는 저장 차단) '내보내기'로 백업해 두세요."); } } }, 250); };
+
+const ICONS = {
+  play: '<path d="M8 5v14l11-7z"/>',
+  pause: '<path d="M6 5h4v14H6zm8 0h4v14h-4z"/>',
+  vol: '<path d="M3 9v6h4l5 5V4L7 9zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/>',
+  mute: '<path d="M3 9v6h4l5 5V4L7 9zm18.4 6.6L19.8 14l1.6-1.6-1.4-1.4-1.6 1.6-1.6-1.6-1.4 1.4 1.6 1.6-1.6 1.6 1.4 1.4 1.6-1.6 1.6 1.6z"/>',
+  heart: '<path d="M16.5 3A5.5 5.5 0 0 0 12 5.3 5.5 5.5 0 0 0 2 8.5c0 3.8 3.4 6.9 8.6 11.5L12 21.4l1.4-1.3C18.6 15.4 22 12.3 22 8.5A5.5 5.5 0 0 0 16.5 3zm-4.4 15.6-.1.1-.1-.1C7.1 14.2 4 11.4 4 8.5A3.5 3.5 0 0 1 7.5 5c1.5 0 3 1 3.6 2.4h1.9A3.9 3.9 0 0 1 16.5 5 3.5 3.5 0 0 1 20 8.5c0 2.9-3.1 5.7-7.9 10.1z"/>',
+  heartF: '<path d="M12 21.4l-1.4-1.3C5.4 15.4 2 12.3 2 8.5A5.5 5.5 0 0 1 12 5.3 5.5 5.5 0 0 1 22 8.5c0 3.8-3.4 6.9-8.6 11.6z"/>',
+  up: '<path d="M18.8 9H14l.8-3.9c.2-.9-.2-1.8-.9-2.3l-.9-.6L7 8.3V21h10.3a2 2 0 0 0 2-1.6l1.3-8a2 2 0 0 0-1.8-2.4zM17.3 19H9V9.1l3.9-4.2-.9 4.1h6.8zM3 9h2v12H3z"/>',
+  upF: '<path d="M3 9h3v12H3zm15.8 0H14l.8-3.9c.2-.9-.2-1.8-.9-2.3l-.9-.6L8 8.3V21h9.3a2 2 0 0 0 2-1.6l1.3-8a2 2 0 0 0-1.8-2.4z"/>',
+  down: '<path d="M5.2 15H10l-.8 3.9c-.2.9.2 1.8.9 2.3l.9.6L17 15.7V3H6.7a2 2 0 0 0-2 1.6l-1.3 8A2 2 0 0 0 5.2 15zM6.7 5H15v9.9l-3.9 4.2.9-4.1H5.2zM19 3h2v12h-2z"/>',
+  chev: '<path d="m12 15.4-6-6L7.4 8l4.6 4.6L16.6 8 18 9.4z"/>',
+  dots: '<path d="M12 16.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm0-6a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm0-6a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z"/>'
+};
+const esc = s => String(s ?? "").replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]);
+const svg = (k, cls = "ico") => `<svg class="${cls}" viewBox="0 0 24 24">${ICONS[k]}</svg>`;
+
+/* 이름 → 색/이니셜 */
+const PAL = ["#e53935","#8e24aa","#3949ab","#1e88e5","#00897b","#43a047","#f4511e","#6d4c41","#546e7a","#d81b60","#5e35b1","#c0ca33"];
+function paintAv(el, name, img) {
+  if (img) { el.style.backgroundImage = `url(${img})`; el.style.backgroundColor = ""; el.textContent = ""; return; }
+  el.style.backgroundImage = "";
+  const clean = (name || "?").replace(/^@/, "").trim();
+  let h = 0; for (const c of clean) h = (h * 31 + c.codePointAt(0)) >>> 0;
+  el.style.backgroundColor = PAL[h % PAL.length];
+  el.textContent = [...clean][0]?.toUpperCase() || "?";
+}
+
+/* 편집 가능한 글자 바인딩 */
+function bind(el, obj, key, after) {
+  el.textContent = obj[key] ?? "";
+  el.contentEditable = editing ? "plaintext-only" : "false";
+  el.oninput = () => { obj[key] = el.innerText.replace(/\n$/, ""); save(); after && after(); };
+  el.onkeydown = e => { if (e.key === "Enter" && !el.classList.contains("text")) { e.preventDefault(); el.blur(); } };
+}
+/* 프로필 사진 고르기 */
+function pickImg(cb) {
+  const f = document.createElement("input"); f.type = "file"; f.accept = "image/*";
+  f.onchange = () => {
+    const file = f.files[0]; if (!file) return;
+    const img = new Image(); img.onload = () => {
+      const c = document.createElement("canvas"); c.width = c.height = 96;
+      const s = Math.min(img.width, img.height);
+      c.getContext("2d").drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, 96, 96);
+      cb(c.toDataURL("image/jpeg", .85)); URL.revokeObjectURL(img.src);
+    }; img.src = URL.createObjectURL(file);
+  };
+  f.click();
+}
+
+/* ---------- 렌더 ---------- */
+function renderSubs() {
+  const box = $("subs"); box.innerHTML = "";
+  S.subs.forEach((s, i) => {
+    const row = document.createElement("div"); row.className = "ni";
+    row.innerHTML = `<div class="av pick"></div><span class="txt" data-e></span>${s.dot ? '<span class="dot"></span>' : ""}<button class="ed-only x">×</button>`;
+    const av = row.querySelector(".av"), t = row.querySelector(".txt");
+    paintAv(av, s.name, s.img);
+    bind(t, s, "name", () => paintAv(av, s.name, s.img));
+    av.onclick = () => editing && pickImg(d => { s.img = d; save(); paintAv(av, s.name, d); });
+    row.querySelector(".x").onclick = () => { S.subs.splice(i, 1); save(); renderSubs(); };
+    box.appendChild(row);
+  });
+}
+
+function renderComments() {
+  const sh = S.shorts[cur], box = $("clist"); box.innerHTML = "";
+  sh.comments.forEach((c, i) => {
+    const el = document.createElement("div"); el.className = "cm";
+    el.innerHTML = `
+      <div class="av pick"></div>
+      <div class="body">
+        ${c.pinned ? `<div class="pin"><svg viewBox="0 0 24 24"><path d="M16 3v2h-1v6l2 2v2h-4.2v6h-1.6v-6H7v-2l2-2V5H8V3z"/></svg>${esc(sh.channel)} 님이 고정함</div>` : ""}
+        <div class="top"><span class="nick" data-e></span><span class="time" data-e></span></div>
+        <div class="text" data-e></div>
+        <div class="tools">
+          <button class="cb lk">${svg("up")}</button><span class="lc" data-e></span>
+          <button class="cb" style="margin-left:6px">${svg("down")}</button>
+          <button class="reply">답글</button>
+          <button class="ed-only x" title="댓글 삭제" style="margin-left:auto">×</button>
+        </div>
+        <button class="replies"><span>답글 <span class="rc" data-e></span>개</span>${svg("chev")}</button>
+      </div>
+      <button class="cb more">${svg("dots")}</button>`;
+    const av = el.querySelector(".av"), nick = el.querySelector(".nick");
+    paintAv(av, c.name, c.img);
+    bind(nick, c, "name", () => paintAv(av, c.name, c.img));
+    bind(el.querySelector(".time"), c, "time");
+    bind(el.querySelector(".text"), c, "text");
+    bind(el.querySelector(".lc"), c, "likes");
+    const rep = el.querySelector(".replies");
+    const showRep = () => rep.style.display = (editing || (c.replies && c.replies !== "0")) ? "" : "none";
+    bind(el.querySelector(".rc"), c, "replies", showRep); showRep();
+    av.onclick = () => editing && pickImg(d => { c.img = d; save(); paintAv(av, c.name, d); });
+    const lk = el.querySelector(".lk"), lc = el.querySelector(".lc");
+    lk.onclick = () => { if (editing) return; const on = !lk.classList.contains("liked"); lk.classList.toggle("liked", on); lk.innerHTML = svg(on ? "upF" : "up"); lc.textContent = bump(c.likes, on ? 1 : 0); };
+    el.querySelector(".x").onclick = () => { sh.comments.splice(i, 1); save(); renderComments(); };
+    box.appendChild(el);
+  });
+  const add = document.createElement("button"); add.className = "ed-only addbtn"; add.textContent = "+ 댓글 추가";
+  add.onclick = () => { sh.comments.push({ name: "@새닉네임", time: "방금 전", text: "댓글 내용", likes: "0", replies: "", img: "" }); save(); renderComments(); box.scrollTop = 1e9; };
+  box.appendChild(add);
+}
+/* "596" → 597, "1.2만" 같은 건 그대로 */
+function bump(v, d) { const n = Number(String(v).replace(/,/g, "")); return d && Number.isFinite(n) ? (n + d).toLocaleString("ko-KR") : v; }
+
+function renderShort() {
+  const sh = S.shorts[cur];
+  bind($("chName"), sh, "channel", () => { paintAv($("chAv"), sh.channel, sh.chImg); paintAv($("thumb"), sh.channel, sh.chImg); });
+  paintAv($("chAv"), sh.channel, sh.chImg); paintAv($("thumb"), sh.channel, sh.chImg);
+  bind($("desc"), sh, "desc"); bind($("link"), sh, "link");
+  bind($("likes"), sh, "likes");
+  bind($("cmtCount"), sh, "commentCount", () => $("cmtCount2").textContent = sh.commentCount);
+  $("cmtCount2").textContent = sh.commentCount;
+  $("likeBtn").classList.toggle("liked", !!liked[cur]); $("likeBtn").innerHTML = svg(liked[cur] ? "heartF" : "heart");
+  if (liked[cur] && !editing) $("likes").textContent = bump(sh.likes, 1);
+  $("joinBtn").classList.toggle("on", !!joined[cur]); $("joinBtn").textContent = joined[cur] ? "가입됨" : "가입";
+  $("srcInput").value = sh.src;
+  renderComments();
+  $("upBtn").disabled = cur === 0; $("downBtn").disabled = cur === S.shorts.length - 1;
+}
+
+/* ---------- 비디오 ---------- */
+const vid = $("vid");
+function loadVideo(autoplay) {
+  const sh = S.shorts[cur];
+  $("empty").style.display = "none";
+  $("emptyPath").textContent = sh.src;
+  vid.src = tempSrc[cur] || sh.src;
+  $("progBar").style.width = "0";
+  if (autoplay) vid.play().catch(() => { vid.muted = true; vid.play().catch(() => {}); syncBtns(); });
+  syncBtns();
+}
+vid.onerror = () => { $("empty").style.display = "flex"; };
+vid.onloadeddata = () => { $("empty").style.display = "none"; };
+vid.ontimeupdate = () => { if (vid.duration) $("progBar").style.width = (vid.currentTime / vid.duration * 100) + "%"; };
+vid.onplay = vid.onpause = vid.onvolumechange = () => syncBtns();
+/* 영상이 끝나면 다음 영상으로 (마지막 영상은 끝난 화면에서 멈춤) */
+vid.onended = () => { if (!editing && cur < S.shorts.length - 1) go(cur + 1); else syncBtns(); };
+function syncBtns() {
+  $("playBtn").innerHTML = svg(vid.paused ? "play" : "pause");
+  $("muteBtn").innerHTML = svg(vid.muted ? "mute" : "vol");
+}
+function togglePlay() {
+  if (!vid.src) return;
+  vid.paused ? vid.play() : vid.pause();
+  $("bigIco").innerHTML = ICONS[vid.paused ? "pause" : "play"];
+  const b = $("bigplay"); b.classList.add("show"); clearTimeout(b._t); b._t = setTimeout(() => b.classList.remove("show"), 500);
+}
+$("playBtn").onclick = e => { e.stopPropagation(); togglePlay(); };
+$("muteBtn").onclick = e => { e.stopPropagation(); vid.muted = !vid.muted; };
+$("player").onclick = e => { if (e.target.closest(".ctrl,.meta,.prog,.srcrow")) return; togglePlay(); };
+$("prog").onclick = e => { const r = e.currentTarget.getBoundingClientRect(); if (vid.duration) vid.currentTime = (e.clientX - r.left) / r.width * vid.duration; };
+$("fsBtn").onclick = e => { e.stopPropagation(); document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); };
+
+function go(i) {
+  if (i < 0 || i >= S.shorts.length || i === cur) return;
+  cur = i; renderShort(); loadVideo(true);
+  const st = $("player"); st.classList.remove("fade"); void st.offsetWidth; st.classList.add("fade");
+}
+$("upBtn").onclick = () => go(cur - 1);
+$("downBtn").onclick = () => go(cur + 1);
+
+/* ---------- 기타 버튼 ---------- */
+$("likeBtn").onclick = () => { if (editing) return; liked[cur] = !liked[cur]; renderShort(); };
+$("joinBtn").onclick = () => { joined[cur] = !joined[cur]; renderShort(); };
+$("closeCmt").onclick = () => $("comments").classList.add("hidden");
+$("cmtBtn").onclick = () => $("comments").classList.toggle("hidden");
+$("chAv").onclick = () => editing && pickImg(d => { S.shorts[cur].chImg = d; save(); renderShort(); });
+$("srcInput").onchange = e => { S.shorts[cur].src = e.target.value.trim(); delete tempSrc[cur]; save(); loadVideo(false); };
+$("srcPick").onclick = () => $("srcFile").click();
+$("srcFile").onchange = e => { const f = e.target.files[0]; if (!f) return; tempSrc[cur] = URL.createObjectURL(f); loadVideo(false); e.target.value = ""; };
+$("addSub").onclick = () => { S.subs.push({ name: "새 채널", img: "", dot: false }); save(); renderSubs(); };
+
+/* ---------- 편집 모드 ---------- */
+function setEdit(on) {
+  editing = on; document.body.classList.toggle("edit", on);
+  if (on) vid.pause();
+  document.activeElement?.blur?.();
+  renderAll();
+}
+$("editTog").onclick = () => setEdit(!editing);
+$("resetBtn").onclick = () => { if (confirm("모든 수정 내용을 지우고 처음 상태로 되돌릴까요?")) { S = structuredClone(DEFAULT); save(); renderAll(); loadVideo(false); } };
+$("exportBtn").onclick = () => {
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(S, null, 2)], { type: "application/json" }));
+  a.download = "shorts-data.json"; a.click();
+};
+$("importBtn").onclick = () => $("importFile").click();
+$("importFile").onchange = async e => { const f = e.target.files[0]; if (!f) return; try { S = JSON.parse(await f.text()); save(); renderAll(); loadVideo(false); } catch { alert("불러오기 실패: JSON 파일을 확인하세요."); } e.target.value = ""; };
+
+/* ---------- 키보드 ---------- */
+document.addEventListener("keydown", e => {
+  const typing = e.target.isContentEditable || /INPUT|TEXTAREA/.test(e.target.tagName);
+  if (typing) { if (e.key === "Escape") e.target.blur(); return; }
+  if (e.key === "e" || e.key === "E" || e.key === "ㄷ") { setEdit(!editing); return; }
+  if (e.key === "ArrowDown" || e.key === "PageDown") { e.preventDefault(); go(cur + 1); }
+  else if (e.key === "ArrowUp" || e.key === "PageUp") { e.preventDefault(); go(cur - 1); }
+  else if (e.key === " " || e.key === "k") { e.preventDefault(); togglePlay(); }
+  else if (e.key === "m" || e.key === "ㅡ") vid.muted = !vid.muted;
+  else if (e.key === "f" || e.key === "ㄹ") $("fsBtn").click();
+  else if (e.key === "c" || e.key === "ㅊ") $("cmtBtn").click();
+  else if (e.key === "1" || e.key === "2" || e.key === "3") go(+e.key - 1);
+});
+
+function renderAll() { bind($("searchQ"), S, "search"); renderSubs(); renderShort(); }
+renderAll(); loadVideo(false);
+
+/* ---------- 좁은 화면 / 휴대폰 ---------- */
+$("menuBtn").onclick = () => document.body.classList.toggle("nav-open");
+$("scrim").onclick = () => document.body.classList.remove("nav-open");
+const phoneMQ = matchMedia("(max-width:760px)");
+const onPhone = () => { if (phoneMQ.matches) $("comments").classList.add("hidden"); };
+onPhone(); phoneMQ.addEventListener("change", onPhone); addEventListener("load", onPhone);
+/* 휴대폰: 위아래로 밀어서 영상 넘기기 */
+let touchY = null;
+$("player").addEventListener("touchstart", e => { touchY = e.touches[0].clientY; }, { passive: true });
+$("player").addEventListener("touchend", e => {
+  if (touchY === null) return;
+  const dy = e.changedTouches[0].clientY - touchY; touchY = null;
+  if (Math.abs(dy) > 60) go(cur + (dy < 0 ? 1 : -1));
+}, { passive: true });
+</script>
+</body>
+</html>
